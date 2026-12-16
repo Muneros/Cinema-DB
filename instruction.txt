@@ -1,0 +1,89 @@
+Deployment and Startup Guide: "Cinema Database" System
+
+This document outlines the procedure for configuring the local environment, starting containers, and initializing the database for the Cinema application.
+1. Prerequisites
+
+Before proceeding with the installation, ensure the following software is installed on your workstation:
+
+    Docker Desktop (latest version; the service must be running).
+
+    Git (optional, for cloning the repository).
+
+    A code editor or system terminal (e.g., VS Code, PowerShell, Bash).
+
+2. Project Setup
+
+    Clone the repository or extract the source code archive.
+
+    Open the root directory of the project in your terminal.
+
+3. Environment Configuration
+
+For security reasons, configuration files containing credentials are not included in the repository. You must create them manually.
+
+    Navigate to the backend directory.
+
+    Create a file named .env.
+
+    Insert the following configuration into the file (this must match the definition in docker-compose.yml):
+
+Fragment kodu
+
+DB_SERVER=db
+DB_USER=sa
+DB_PASSWORD=zaq1@WSX_$FGDS
+DB_NAME=cinema_db
+MSSQL_SA_PASSWORD=zaq1@WSX_$FGDS
+
+4. Infrastructure Startup
+
+In the root directory of the project (where the docker-compose.yml file is located), execute the following command to build and start the containers in detached mode:
+Bash
+
+    docker-compose up -d --build
+
+Note: The --build flag forces a rebuild of the images, ensuring the latest version of the code is used.
+5. Database Initialization Wait Period
+
+After starting the containers, the SQL Server service requires time for full internal initialization.
+
+    Action Required: Please wait approximately 60 seconds before proceeding to the next steps.
+
+    Attempting to connect immediately may result in a Connection refused or Login failed error.
+
+6. Schema Migration and Data Seeding
+
+The database in the new container is initially empty. It is required to create the table structure and then populate it with initial data. The commands must be executed sequentially.
+Step A: Schema Migration (Alembic)
+
+Create the tables in the database:
+
+    docker-compose exec api alembic upgrade head
+
+Expected result: No critical error messages in the output.
+
+Step B: Data Seeding
+
+Populate the tables with test data (movies, screenings, users):
+
+    docker-compose exec api python seed_database.py
+
+Expected result: The message: Database seeding completed successfully!.
+
+7. Installation Verification
+
+Upon successful completion of the steps above, the system is accessible at the following addresses:
+
+    Client Application (Frontend): http://localhost:3000
+
+    API Documentation (Swagger UI): http://localhost:8000/docs
+
+8. Troubleshooting & Environment Reset
+
+In the event of critical errors (e.g., data inconsistency, migration failures), it is recommended to perform a complete environment reset, including the removal of data volumes.
+
+To restore the environment to its initial state ("clean install"), execute:
+
+    docker-compose down -v
+
+Note: The -v flag permanently deletes database volumes. After executing this command, the procedure must be repeated starting from Section 4.

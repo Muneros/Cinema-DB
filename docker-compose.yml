@@ -1,0 +1,49 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: cinema_db 
+    volumes:
+      - sqlserverdata:/var/opt/mssql
+    env_file:
+      - ./backend/.env
+    ports:
+      - "1435:1433"
+    healthcheck:
+      test: ["CMD-SHELL", "/bin/bash -c 'cat < /dev/null > /dev/tcp/127.0.0.1/1433'"]
+      interval: 10s
+      retries: 10
+      start_period: 15s
+      timeout: 5s
+
+  api: 
+    build:
+      context: ./backend
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    depends_on:
+      db:
+        condition: service_healthy 
+    command: >
+      bash -c "python create_db.py &&
+               alembic upgrade head &&
+               uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+  
+  frontend: 
+    build:
+      context: ./frontend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules 
+    ports:
+      - "5173:5173"
+    stdin_open: true
+    tty: true
+    depends_on:
+      - api
+
+volumes:
+  sqlserverdata:
